@@ -127,7 +127,7 @@ button:hover {
   <!-- КАРЕ 1: ВАЛУТНО РЕСТО -->
   <div class="calculator">
     <h2>Ресто калкулатор</h2>
-    <div class="rate-lock">1 € = 1.95583 лв</div>
+    <div class="rate-lock">🔒 1 € = 1.95583 лв</div>
 
     <label>Начин на плащане:</label>
     <select id="mode" onchange="updateLabels()">
@@ -141,12 +141,7 @@ button:hover {
     <label id="priceLabel">Цена на продукт (€):</label>
     <input type="number" id="price" step="0.01">
 
-    <label style="margin-top:14px; display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#bdbdbd;">
-  <input type="checkbox" id="rounding" checked>
-  Закръгляване по закон (където е приложимо)
-</label>
-
-<button onclick="calculateChange()">Изчисли ресто</button>
+    <button onclick="calculateChange()">Изчисли ресто</button>
     <div class="result" id="result"></div>
   </div>
 
@@ -186,35 +181,23 @@ function updateLabels() {
   document.getElementById('result').textContent = '';
 }
 
-function roundEuro(value) {
-  return Math.round(value * 10) / 10; // закръгляне до 0.10 €
-}
-
 function calculateChange() {
   const mode = document.getElementById('mode').value;
   const paid = parseFloat(document.getElementById('paid').value);
   const price = parseFloat(document.getElementById('price').value);
-  const rounding = document.getElementById('rounding').checked;
-
   if (isNaN(paid) || isNaN(price)) {
     document.getElementById('result').textContent = 'Моля, въведете и двете стойности!';
     return;
   }
-
-  let change;
-
   if (mode === 'bgn_to_eur') {
-    change = paid / rate - price;
-    if (rounding) change = roundEuro(change);
+    const change = paid / rate - price;
     document.getElementById('result').textContent = change >= 0
       ? `Ресто: ${change.toFixed(2)} €`
       : 'Недостатъчно платени пари!';
   } else {
-    change = paid - price / rate;
-    let changeBGN = change * rate;
-    if (rounding) changeBGN = Math.round(changeBGN * 100) / 100;
-    document.getElementById('result').textContent = changeBGN >= 0
-      ? `Ресто: ${changeBGN.toFixed(2)} лв`
+    const change = paid - price / rate;
+    document.getElementById('result').textContent = change >= 0
+      ? `Ресто: ${(change * rate).toFixed(2)} лв`
       : 'Недостатъчно платени пари!';
   }
 }
