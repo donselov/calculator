@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калкулатор за ресто</title>
+
+<style>
+:root {
+  --accent: #432f62;
+  --bg: #121212;
+  --card: #1e1e1e;
+  --text: #ffffff;
+  --muted: #bdbdbd;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--text);
+}
+
+.calculator {
+  background: var(--card);
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  width: 100%;
+  max-width: 360px;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 15px;
+  font-size: 1.4rem;
+}
+
+label {
+  display: block;
+  margin-top: 12px;
+  font-weight: bold;
+  color: var(--muted);
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  background: #2a2a2a;
+  color: var(--text);
+}
+
+input::placeholder {
+  color: #777;
+}
+
+button {
+  width: 100%;
+  margin-top: 18px;
+  padding: 14px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+.result {
+  margin-top: 20px;
+  font-size: 1.3rem;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* Responsive tweaks */
+@media (min-width: 768px) {
+  .calculator {
+    max-width: 420px;
+    padding: 28px;
+  }
+  h2 {
+    font-size: 1.6rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .calculator {
+    max-width: 480px;
+  }
+}
+.rate-lock {
+  margin-top: -5px;
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #bdbdbd;
+}
+
+</style>
+</head>
+
+<body>
+<style>
+.layout {
+  display: flex;
+  gap: 20px;
+  padding: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+</style>
+<div class="layout">
+
+  <!-- КАРЕ 1: ВАЛУТНО РЕСТО -->
+  <div class="calculator">
+    <h2>Ресто калкулатор</h2>
+    <div class="rate-lock">1 € = 1.95583 лв</div>
+
+    <label>Начин на плащане:</label>
+    <select id="mode" onchange="updateLabels()">
+      <option value="bgn_to_eur">Плащане в лева → ресто в евро</option>
+      <option value="eur_to_bgn">Плащане в евро → ресто в лева</option>
+    </select>
+
+    <label id="paidLabel">Платена сума (лв):</label>
+    <input type="number" id="paid" step="0.01">
+
+    <label id="priceLabel">Цена на продукт (€):</label>
+    <input type="number" id="price" step="0.01">
+
+    <label style="margin-top:14px; display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#bdbdbd;">
+  <input type="checkbox" id="rounding" checked>
+  Закръгляване по закон (където е приложимо)
+</label>
+
+<button onclick="calculateChange()">Изчисли ресто</button>
+    <div class="result" id="result"></div>
+  </div>
+
+  <!-- КАРЕ 2: СТАНДАРТНО РЕСТО -->
+  <div class="calculator">
+    <h2>Стандартно ресто</h2>
+
+    <label>Валута:</label>
+    <select id="sameCurrency">
+      <option value="bgn">Лева → Лева</option>
+      <option value="eur">Евро → Евро</option>
+    </select>
+
+    <label>Платена сума:</label>
+    <input type="number" id="paidSame" step="0.01">
+
+    <label>Цена на продукт:</label>
+    <input type="number" id="priceSame" step="0.01">
+
+    <button onclick="calculateSameCurrency()">Изчисли ресто</button>
+    <div class="result" id="resultSame"></div>
+  </div>
+
+</div>
+
+<script>
+const rate = 1.95583;
+
+function updateLabels() {
+  const mode = document.getElementById('mode').value;
+  document.getElementById('paidLabel').textContent = mode === 'bgn_to_eur'
+    ? 'Платена сума (лв):'
+    : 'Платена сума (€):';
+  document.getElementById('priceLabel').textContent = mode === 'bgn_to_eur'
+    ? 'Цена на продукт (€):'
+    : 'Цена на продукт (лв):';
+  document.getElementById('result').textContent = '';
+}
+
+function roundEuro(value) {
+  return Math.round(value * 10) / 10; // закръгляне до 0.10 €
+}
+
+function calculateChange() {
+  const mode = document.getElementById('mode').value;
+  const paid = parseFloat(document.getElementById('paid').value);
+  const price = parseFloat(document.getElementById('price').value);
+  const rounding = document.getElementById('rounding').checked;
+
+  if (isNaN(paid) || isNaN(price)) {
+    document.getElementById('result').textContent = 'Моля, въведете и двете стойности!';
+    return;
+  }
+
+  let change;
+
+  if (mode === 'bgn_to_eur') {
+    change = paid / rate - price;
+    if (rounding) change = roundEuro(change);
+    document.getElementById('result').textContent = change >= 0
+      ? `Ресто: ${change.toFixed(2)} €`
+      : 'Недостатъчно платени пари!';
+  } else {
+    change = paid - price / rate;
+    let changeBGN = change * rate;
+    if (rounding) changeBGN = Math.round(changeBGN * 100) / 100;
+    document.getElementById('result').textContent = changeBGN >= 0
+      ? `Ресто: ${changeBGN.toFixed(2)} лв`
+      : 'Недостатъчно платени пари!';
+  }
+}
+
+function calculateSameCurrency() {
+  const paid = parseFloat(document.getElementById('paidSame').value);
+  const price = parseFloat(document.getElementById('priceSame').value);
+  const currency = document.getElementById('sameCurrency').value;
+  if (isNaN(paid) || isNaN(price)) {
+    document.getElementById('resultSame').textContent = 'Моля, въведете и двете стойности!';
+    return;
+  }
+  const change = paid - price;
+  document.getElementById('resultSame').textContent = change >= 0
+    ? `Ресто: ${change.toFixed(2)} ${currency === 'bgn' ? 'лв' : '€'}`
+    : 'Недостатъчно платени пари!';
+}
+
+updateLabels();
+</script>
+</body>
+</html>
